@@ -25,9 +25,10 @@ function autoInsertLinks(content: string): string {
 
   // 1. GẮN LINK TỪ KHÓA SEO SẢN PHẨM & TRANG CHỦ
   const seoKeywords = [
-    { keyword: "xe máy điện", url: "https://xedienminhanh.vn" },
-    { keyword: "xe điện", url: "https://xedienminhanh.vn" },
+    // Từ khoá DÀI đặt trước, để "xe điện Long Biên" không bị "xe điện" chiếm mất
     { keyword: "xe điện Long Biên", url: "https://xedienminhanh.vn" },
+    { keyword: "xe máy điện", url: "https://xedienminhanh.vn/#san-pham" },
+    { keyword: "tin tức xe điện", url: "https://xedienminhanh.vn/tin-tuc" },
     // Dựa theo cây thư mục app/ của ông để link chéo đúng chuẩn:
     { keyword: "Dimoon", url: "https://xedienminhanh.vn/dimoon" },
     { keyword: "Dina", url: "https://xedienminhanh.vn/dina" },
@@ -59,12 +60,46 @@ function autoInsertLinks(content: string): string {
 }
 
 // Hàm tự động đẻ ra ID siêu chuẩn từ tiêu đề
-function generateSlug(text: string) {
-  return text.toLowerCase()
-    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+// (xử lý chữ "đ" -> "d": trước đây "xe máy điện" bị thành "xe-may-ien")
+function generateSlug(text: string, maxLength = 80) {
+  let slug = text.toLowerCase()
+    .replace(/đ/g, 'd')
+    .normalize("NFD").replace(/[̀-ͯ]/g, "")
     .replace(/[^a-z0-9]/g, '-')
     .replace(/-+/g, '-')
     .replace(/^-|-$/g, '');
+  if (slug.length > maxLength) {
+    slug = slug.slice(0, maxLength);
+    const lastDash = slug.lastIndexOf('-');
+    if (lastDash > 40) slug = slug.slice(0, lastDash);
+  }
+  return slug;
+}
+
+// ========================================================
+// HẸN GIỜ ĐĂNG BÀI: bài được viết trước, nhưng chỉ HIỆN trên web
+// (trang tin, chi tiết, sitemap) khi tới publishedAt = 07:00 giờ VN.
+//   - Chạy trước 07:00  -> hẹn 07:00 hôm nay
+//   - Chạy sau 07:00    -> đăng ngay (chạy tay trong ngày)
+//   - Tham số --now     -> luôn đăng ngay
+//   - Tham số --next    -> luôn hẹn 07:00 của lần kế tiếp (kể cả ngày mai)
+//   - Đổi giờ: biến môi trường PUBLISH_HOUR (mặc định 7)
+// Việt Nam cố định UTC+7, không đổi giờ mùa hè -> tính độc lập múi giờ server.
+// ========================================================
+function getPublishTime(now: Date = new Date()): Date {
+  const args = process.argv.slice(2);
+  if (args.includes('--now')) return now;
+
+  const hour = Number(process.env.PUBLISH_HOUR ?? 7);
+  const VN_OFFSET_HOURS = 7;
+  const vnNow = new Date(now.getTime() + VN_OFFSET_HOURS * 3600_000);
+  const slotToday = new Date(Date.UTC(
+    vnNow.getUTCFullYear(), vnNow.getUTCMonth(), vnNow.getUTCDate(), hour - VN_OFFSET_HOURS, 0, 0, 0
+  ));
+
+  if (now < slotToday) return slotToday;
+  if (args.includes('--next')) return new Date(slotToday.getTime() + 24 * 3600_000);
+  return now;
 }
 
 // HÀM CHECK ẢNH MỚI: Bổ sung Header để lách chặn bot
@@ -252,14 +287,22 @@ async function run() {
           console.log(`✅ Sử dụng ảnh thành công: ${finalImage}`);
       }
 
+      const publishAt = getPublishTime();
+      let slug = generateSlug(finalTitle);
+      if (currentData.some(item => item.id === slug)) {
+        slug = `${slug}-${Date.now().toString(36)}`;
+      }
+
       const articleData = {
-          id: generateSlug(finalTitle), 
+          id: slug, 
           category: "Tin Tức",
           title: finalTitle,
           excerpt: finalAiResult.excerpt,
           content: contentString,
           imageUrl: finalImage, 
-          createdAt: new Date().toISOString()
+          createdAt: publishAt.toISOString(),
+          publishedAt: publishAt.toISOString(),
+          generatedAt: new Date().toISOString()
       };
 
       currentData.unshift(articleData);
@@ -267,10 +310,19 @@ async function run() {
 
       fs.writeFileSync(filePath, JSON.stringify(currentData, null, 2), 'utf8');
       console.log(`✅ Đã thêm bài viết mới vào kho dữ liệu! (ID: ${articleData.id})`);
+      const vnTime = publishAt.toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
+      console.log(publishAt.getTime() > Date.now()
+        ? `⏰ Bài đã HẸN GIỜ, sẽ tự hiện trên web lúc ${vnTime} (giờ VN).`
+        : `🚀 Bài đã hiện trên web ngay (${vnTime}).`);
     }
   } else {
     console.log("\n❌ Đã quét hết các chủ đề nhưng không có bài nào mới hoặc lỗi AI.");
   }
 }
 
-run();
+run()
+  .then(() => process.exit(0))
+  .catch((err) => {
+    console.error("❌ BOT CRASH:", err);
+    process.exit(1);
+  });

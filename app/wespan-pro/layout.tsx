@@ -1,51 +1,51 @@
 import type { Metadata } from "next";
+import { productJsonLd } from "@/lib/site";
+
+const TITLE = "Xe Máy Điện Powelldd Wespan Pro – Giá Tốt tại Long Biên";
+const DESCRIPTION = "Mua xe máy điện Powelldd Wespan Pro giá 19.990.000đ tại Xe Điện Minh Anh – 547 Đ. Nguyễn Văn Cừ, Bồ Đề, Hà Nội. Powelldd Wespan Pro vẻ đẹp cổ điển đậm chất Ý, đi 80km/lần sạc, trang bị cao cấp. Hotline 091.774.7777.";
+const IMAGE = "/images/powelldd/wespan-pro/xam-bac-khi.png";
 
 export const metadata: Metadata = {
-  title: "Xe Điện Wespan Pro | Xe Điện Minh Anh",
-  description: "Khám phá xe máy điện Powelldd Wespan Pro với vẻ đẹp khó cưỡng, đậm chất Ý. Trải nghiệm ngay tại Xe Điện Long Biên - Minh Anh.",
+  title: TITLE,
+  description: DESCRIPTION,
   alternates: {
-    canonical: "https://xedienminhanh.vn/wespan-pro",
+    canonical: "/wespan-pro",
+  },
+  openGraph: {
+    type: "website",
+    locale: "vi_VN",
+    siteName: "Xe Điện Minh Anh",
+    url: "/wespan-pro",
+    title: TITLE,
+    description: DESCRIPTION,
+    images: [{ url: IMAGE, alt: "Xe máy điện Powelldd Wespan Pro" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: TITLE,
+    description: DESCRIPTION,
+    images: [IMAGE],
   },
 };
+
+const jsonLd = productJsonLd({
+  slug: "wespan-pro",
+  name: "Xe máy điện Powelldd Wespan Pro",
+  image: IMAGE,
+  description: DESCRIPTION,
+  price: 19990000,
+});
 
 export default function WespanProLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  // BỘ KHUNG SCHEMA CHUẨN SEO DÀNH RIÊNG CHO TRÙM CUỐI WESPAN PRO
-  const productSchema = {
-    "@context": "https://schema.org",
-    "@type": "Product",
-    "name": "Xe máy điện Powelldd Wespan Pro",
-    // ⚠️ CHÚ Ý: Kiểm tra lại xem anh(12).jpg có nằm trong thư mục gallery không nhé
-    "image": "https://xedienminhanh.vn/images/vehicles/wespan-pro/gallery/anh(12).jpg",
-    "description": "Khám phá xe máy điện Powelldd Wespan Pro với vẻ đẹp khó cưỡng, đậm chất Ý. Trải nghiệm ngay tại Xe Điện Long Biên - Minh Anh.",
-    "sku": "POWELLDD-WESPAN-PRO",
-    "brand": {
-      "@type": "Brand",
-      "name": "Powelldd"
-    },
-    "offers": {
-      "@type": "Offer",
-      "url": "https://xedienminhanh.vn/wespan-pro",
-      "priceCurrency": "VND",
-      "price": "19990000",
-      "priceValidUntil": "2026-12-31",
-      "itemCondition": "https://schema.org/NewCondition",
-      "availability": "https://schema.org/InStock",
-      "seller": {
-        "@type": "Organization",
-        "name": "Xe Điện Minh Anh"
-      }
-    }
-  };
-
   return (
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(productSchema) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
       {children}
     </>

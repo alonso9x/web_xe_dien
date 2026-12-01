@@ -1,50 +1,51 @@
 import type { Metadata } from "next";
+import { productJsonLd } from "@/lib/site";
+
+const TITLE = "Xe Máy Điện Powelldd Shine Pro – Giá Tốt tại Long Biên";
+const DESCRIPTION = "Mua xe máy điện Powelldd Shine Pro giá 14.990.000đ tại Xe Điện Minh Anh – 547 Đ. Nguyễn Văn Cừ, Bồ Đề, Hà Nội. Powelldd Shine Pro dẫn đầu xu hướng cho học sinh, sinh viên, tốc độ 25km/h an toàn, đi 70km/lần sạc. Hotline 091.774.7777.";
+const IMAGE = "/images/powelldd/shine-pro/hong-blush.png";
 
 export const metadata: Metadata = {
-  title: "Xe Điện Shine | Xe Điện Minh Anh",
-  description: "Khám phá xe máy điện Powelldd Shine pro, dẫn đầu xu hướng, tỏa sáng cá tính! . Trải nghiệm ngay tại Xe Điện Long Biên - Minh Anh.",
+  title: TITLE,
+  description: DESCRIPTION,
   alternates: {
-    canonical: "https://xedienminhanh.vn/shine",
+    canonical: "/shine",
+  },
+  openGraph: {
+    type: "website",
+    locale: "vi_VN",
+    siteName: "Xe Điện Minh Anh",
+    url: "/shine",
+    title: TITLE,
+    description: DESCRIPTION,
+    images: [{ url: IMAGE, alt: "Xe máy điện Powelldd Shine Pro" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: TITLE,
+    description: DESCRIPTION,
+    images: [IMAGE],
   },
 };
 
-export default function ShineLayout({
+const jsonLd = productJsonLd({
+  slug: "shine",
+  name: "Xe máy điện Powelldd Shine Pro",
+  image: IMAGE,
+  description: DESCRIPTION,
+  price: 14990000,
+});
+
+export default function ShineProLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  // BỘ KHUNG SCHEMA CHUẨN SEO DÀNH RIÊNG CHO DÒNG SHINE PRO
-  const productSchema = {
-    "@context": "https://schema.org",
-    "@type": "Product",
-    "name": "Xe máy điện Powelldd Shine Pro",
-    "image": "https://xedienminhanh.vn/images/powelldd/vehicles/shine-pro/anh(2).jpg",
-    "description": "Khám phá xe máy điện Powelldd Shine pro, dẫn đầu xu hướng, tỏa sáng cá tính! . Trải nghiệm ngay tại Xe Điện Long Biên - Minh Anh.",
-    "sku": "POWELLDD-SHINE-PRO",
-    "brand": {
-      "@type": "Brand",
-      "name": "Powelldd"
-    },
-    "offers": {
-      "@type": "Offer",
-      "url": "https://xedienminhanh.vn/shine",
-      "priceCurrency": "VND",
-      "price": "14990000",
-      "priceValidUntil": "2026-12-31",
-      "itemCondition": "https://schema.org/NewCondition",
-      "availability": "https://schema.org/InStock",
-      "seller": {
-        "@type": "Organization",
-        "name": "Xe Điện Minh Anh"
-      }
-    }
-  };
-
   return (
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(productSchema) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
       {children}
     </>

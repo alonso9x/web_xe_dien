@@ -16,7 +16,10 @@ export interface ArticleResult {
   content: string;
 }
 
-export async function rewriteArticle(rawContent: string, originalTitle: string): Promise<ArticleResult | null> {
+// Tối đa số lần thử (qua các model) trước khi bỏ cuộc -> tránh vòng lặp vô hạn làm bot treo cả ngày
+const MAX_ATTEMPTS = MODELS.length * 2;
+
+export async function rewriteArticle(rawContent: string, originalTitle: string, attempt = 1): Promise<ArticleResult | null> {
   const modelName = MODELS[modelIndex];
   
   const model = genAI.getGenerativeModel({ 
@@ -25,18 +28,27 @@ export async function rewriteArticle(rawContent: string, originalTitle: string):
   });
 
   const prompt = `
-    Bạn là một chuyên gia truyền thông của hệ thống "Xe Điện Minh Anh - xe điện Long Biên" (Showroom tại Số 547 Nguyễn Văn Cừ, Bồ Đề, Hà Nội).
-    Nhiệm vụ của bạn là đọc nội dung bài báo dưới đây và viết lại thành một bài tin tức hoàn toàn mới và tự nhiên. Ưu tiên đưa các thông tin về xe điện, xe máy điện, xe đạp điện.
-    
+    Bạn là biên tập viên của "Xe Điện Minh Anh" – cửa hàng xe máy điện, xe đạp điện Powelldd chính hãng tại 547 Đ. Nguyễn Văn Cừ, Bồ Đề, Hà Nội (hotline 091.774.7777).
+    Nhiệm vụ: đọc bài báo dưới đây và viết lại thành một bài tin tức HOÀN TOÀN MỚI, tự nhiên, hữu ích cho người đọc ở Hà Nội. Ưu tiên thông tin về xe điện, xe máy điện, xe đạp điện.
+
     Yêu cầu:
-    1. Giọng văn: Tích cực, trung lập, không thiên vị, không quảng cáo quá mức, không dùng dấu * trong câu trả lời của bạn.
-    2. Bài viết theo phong cách chuẩn seo. có chèn số điện thoại của cửa hàng là: 091.774.7777. có chèn cụm từ "Xe điện Long Biên", "xe điện giá tốt", "xe điện chính hãng", "Dina", "Eiko", "Fancy", "Hazel", "Shine", "Sweetea", "Walkmen", "Wespan Pro" vào bài viết.
-    3. Đưa góc nhìn đánh giá chuyên môn của Xe Điện Minh Anh vào bài viết. Không copy nguyên văn. Dòng cuối cùng căn giữa viết "Xe điện Minh Anh - Chất lượng cao tạo niềm tin". 
-    4. BẮT BUỘC TRẢ VỀ ĐÚNG CẤU TRÚC JSON SAU (Không thêm bất kỳ văn bản nào khác ngoài JSON):
+    1. Giọng văn: tích cực, trung lập, đáng tin cậy, không quảng cáo quá mức, không giật tít. Không dùng dấu * trong câu trả lời.
+    2. Chuẩn SEO:
+       - "newTitle": 50-65 ký tự, chứa từ khoá chính của bài (ví dụ: xe máy điện, xe đạp điện, pin xe điện...).
+       - "excerpt": 140-160 ký tự, tóm tắt hấp dẫn, chứa từ khoá chính (dùng làm meta description).
+       - "content": 600-1000 từ, có 3-5 tiêu đề phụ dạng Markdown bắt đầu bằng "## " (mỗi tiêu đề một dòng riêng), đoạn văn ngắn 2-4 câu.
+    3. Local SEO (chèn TỰ NHIÊN, không nhồi nhét):
+       - Nhắc "Xe điện Long Biên" 1 lần và "Xe Điện Minh Anh" 1-2 lần.
+       - Liên hệ với người dùng tại Long Biên, Gia Lâm, Hà Nội khi phù hợp với nội dung (đường sá, thời tiết, thói quen di chuyển...) 1-2 lần.
+       - Chỉ nhắc 1-3 mẫu xe PHÙ HỢP NHẤT với chủ đề trong danh sách: Dina, Eiko, Fancy, Hazel, Shine, Sweetea, Walkmen, Wespan Pro, Dimoon. Không liệt kê tất cả.
+       - Nhắc số điện thoại 091.774.7777 đúng 1 lần ở phần cuối bài.
+    4. Thêm góc nhìn đánh giá chuyên môn của Xe Điện Minh Anh. Không copy nguyên văn bài gốc, không bịa số liệu.
+    5. Dòng cuối cùng của content viết: "Xe điện Minh Anh - Chất lượng cao tạo niềm tin".
+    6. BẮT BUỘC TRẢ VỀ ĐÚNG CẤU TRÚC JSON SAU (Không thêm bất kỳ văn bản nào khác ngoài JSON):
     {
-      "newTitle": "Tiêu đề mới giật tít",
-      "excerpt": "Mô tả ngắn gọn khoảng 2-3 câu",
-      "content": "Nội dung chi tiết viết liền, có chia đoạn bằng các ký tự xuống dòng (\\n\\n)"
+      "newTitle": "Tiêu đề chuẩn SEO 50-65 ký tự",
+      "excerpt": "Mô tả 140-160 ký tự",
+      "content": "Nội dung Markdown, chia đoạn bằng \\n\\n, tiêu đề phụ bắt đầu bằng ## "
     }
 
     --- BÀI GỐC ---
@@ -55,11 +67,15 @@ export async function rewriteArticle(rawContent: string, originalTitle: string):
 
   } catch (error: any) {
     // Nếu gặp lỗi 429 hoặc lỗi model không khả dụng, chuyển model
-    console.warn(`⚠️ Lỗi với ${modelName}, đang thử chuyển model...`);
+    console.warn(`⚠️ Lỗi với ${modelName} (lần ${attempt}/${MAX_ATTEMPTS}):`, error?.message || error);
+    if (attempt >= MAX_ATTEMPTS) {
+      console.error("❌ Đã thử hết số lần cho phép, bỏ qua bài này.");
+      return null;
+    }
     
     modelIndex = (modelIndex + 1) % MODELS.length; // Chuyển sang model kế tiếp
     await sleep(5000); // Đợi 5 giây trước khi thử lại với model mới
     
-    return rewriteArticle(rawContent, originalTitle); // Đệ quy: Thử lại với model mới
+    return rewriteArticle(rawContent, originalTitle, attempt + 1); // Thử lại với model mới
   }
 }

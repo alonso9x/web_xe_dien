@@ -1,53 +1,52 @@
 import type { Metadata } from "next";
+import { productJsonLd } from "@/lib/site";
+
+const TITLE = "Xe Máy Điện Powelldd Dimoon – Giá Tốt tại Long Biên";
+const DESCRIPTION = "Mua xe máy điện Powelldd Dimoon giá 17.990.000đ tại Xe Điện Minh Anh – 547 Đ. Nguyễn Văn Cừ, Bồ Đề, Hà Nội. Powelldd Dimoon tích hợp công nghệ AI, quãng đường tới 100km/lần sạc, thiết kế thời thượng. Hotline 091.774.7777.";
+const IMAGE = "/images/powelldd/dimoon/trang-bang-suong.png";
 
 export const metadata: Metadata = {
-  title: "Xe Điện Dimoon | Xe Điện Minh Anh",
-  description: "Khám phá xe máy điện Powelldd Dimoon với công nghệ AI tuyệt đỉnh, 100km cho một lần sạc. Trải nghiệm ngay tại Xe Điện Long Biên - Minh Anh.",
+  title: TITLE,
+  description: DESCRIPTION,
   alternates: {
-    canonical: "https://xedienminhanh.vn/dimoon",
+    canonical: "/dimoon",
+  },
+  openGraph: {
+    type: "website",
+    locale: "vi_VN",
+    siteName: "Xe Điện Minh Anh",
+    url: "/dimoon",
+    title: TITLE,
+    description: DESCRIPTION,
+    images: [{ url: IMAGE, alt: "Xe máy điện Powelldd Dimoon" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: TITLE,
+    description: DESCRIPTION,
+    images: [IMAGE],
   },
 };
+
+const jsonLd = productJsonLd({
+  slug: "dimoon",
+  name: "Xe máy điện Powelldd Dimoon",
+  image: IMAGE,
+  description: DESCRIPTION,
+  price: 17990000,
+});
 
 export default function DimoonLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  
-  const productSchema = {
-    "@context": "https://schema.org",
-    "@type": "Product",
-    "name": "Xe máy điện Powelldd Dimoon",
-    "image": "https://xedienminhanh.vn/images/powelldd/dimoon/trang-bang-suong.png", 
-    "description": "Khám phá xe máy điện Powelldd Dimoon với công nghệ AI tuyệt đỉnh, 100km cho một lần sạc. Trải nghiệm ngay tại Xe Điện Minh Anh.",
-    "sku": "POWELLDD-DIMOON",
-    "brand": {
-      "@type": "Brand",
-      "name": "Powelldd"
-    },
-    "offers": {
-      "@type": "Offer",
-      "url": "https://xedienminhanh.vn/dimoon",
-      "priceCurrency": "VND",
-      "price": "17990000", 
-      "priceValidUntil": "2026-12-31", 
-      "itemCondition": "https://schema.org/NewCondition",
-      "availability": "https://schema.org/InStock",
-      "seller": {
-        "@type": "Organization",
-        "name": "Xe Điện Minh Anh"
-      }
-    }
-  };
-
   return (
     <>
-      {/* NHÚNG SCHEMA VÀO ĐẦU TRANG */}
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(productSchema) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      {/* RENDER NỘI DUNG GIAO DIỆN BÊN DƯỚI */}
       {children}
     </>
   );

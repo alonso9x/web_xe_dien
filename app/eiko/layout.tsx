@@ -1,50 +1,51 @@
 import type { Metadata } from "next";
+import { productJsonLd } from "@/lib/site";
+
+const TITLE = "Xe Máy Điện Powelldd Eiko – Giá Tốt tại Long Biên";
+const DESCRIPTION = "Mua xe máy điện Powelldd Eiko giá 11.990.000đ tại Xe Điện Minh Anh – 547 Đ. Nguyễn Văn Cừ, Bồ Đề, Hà Nội. Powelldd Eiko nhỏ gọn, linh hoạt cho di chuyển đô thị, tích hợp iMA AI, Smartkey Pro và ắc quy Graphene bền bỉ. Hotline 091.774.7777.";
+const IMAGE = "/images/powelldd/eiko/do-fire.png";
 
 export const metadata: Metadata = {
-  title: "Xe Điện Eiko | Xe Điện Minh Anh",
-  description: "Powelldd Eiko mang đến giải pháp di chuyển đô thị hoàn hảo với thiết kế nhỏ gọn, linh hoạt. Tích hợp hệ điều hành iMA AI và Smartkey Pro tiện lợi.",
+  title: TITLE,
+  description: DESCRIPTION,
   alternates: {
-    canonical: "https://xedienminhanh.vn/eiko",
+    canonical: "/eiko",
+  },
+  openGraph: {
+    type: "website",
+    locale: "vi_VN",
+    siteName: "Xe Điện Minh Anh",
+    url: "/eiko",
+    title: TITLE,
+    description: DESCRIPTION,
+    images: [{ url: IMAGE, alt: "Xe máy điện Powelldd Eiko" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: TITLE,
+    description: DESCRIPTION,
+    images: [IMAGE],
   },
 };
+
+const jsonLd = productJsonLd({
+  slug: "eiko",
+  name: "Xe máy điện Powelldd Eiko",
+  image: IMAGE,
+  description: DESCRIPTION,
+  price: 11990000,
+});
 
 export default function EikoLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  // BỘ KHUNG SCHEMA CHUẨN SEO DÀNH RIÊNG CHO TÂN BINH EIKO
-  const productSchema = {
-    "@context": "https://schema.org",
-    "@type": "Product",
-    "name": "Xe máy điện Powelldd Eiko",
-    "image": "https://xedienminhanh.vn/images/powelldd/eiko/do-fire.png",
-    "description": "Powelldd Eiko mang đến giải pháp di chuyển đô thị hoàn hảo với thiết kế nhỏ gọn, linh hoạt. Tích hợp hệ điều hành thông minh iMA AI, Smartkey Pro và ắc quy Graphene bền bỉ, Eiko không chỉ an toàn tuyệt đối mà còn mang lại trải nghiệm lái êm ái, tiện lợi tối đa cho mọi nhu cầu hằng ngày.",
-    "sku": "POWELLDD-EIKO",
-    "brand": {
-      "@type": "Brand",
-      "name": "Powelldd"
-    },
-    "offers": {
-      "@type": "Offer",
-      "url": "https://xedienminhanh.vn/eiko",
-      "priceCurrency": "VND",
-      "price": "11990000",
-      "priceValidUntil": "2026-12-31",
-      "itemCondition": "https://schema.org/NewCondition",
-      "availability": "https://schema.org/InStock",
-      "seller": {
-        "@type": "Organization",
-        "name": "Xe Điện Minh Anh"
-      }
-    }
-  };
-
   return (
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(productSchema) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
       {children}
     </>

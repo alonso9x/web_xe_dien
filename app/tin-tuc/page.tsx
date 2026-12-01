@@ -2,23 +2,30 @@ import type { Metadata } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import Link from "next/link";
 import { Clock, ArrowRight, MapPin, Phone, ArrowLeft } from "lucide-react";
-import fs from 'fs';
-import path from 'path';
+import { getPublishedNews, formatDateVN } from "@/lib/news";
+import { SITE, STORE_ID, absoluteUrl } from "@/lib/site";
 
+// Đọc lại dữ liệu mỗi request: bài hẹn giờ 07:00 sẽ tự xuất hiện đúng giờ.
 export const dynamic = 'force-dynamic';
 
-// --- BỔ SUNG SEO TĨNH CHO TRANG DANH SÁCH ---
+const LIST_TITLE = "Tin Tức Xe Điện Long Biên – Kinh Nghiệm & Khuyến Mãi";
+const LIST_DESCRIPTION = "Tin tức xe máy điện mới nhất, kinh nghiệm sử dụng, bảo dưỡng và khuyến mãi từ Xe Điện Minh Anh – cửa hàng xe điện chính hãng tại 547 Đ. Nguyễn Văn Cừ, Bồ Đề, Hà Nội.";
+
 export const metadata: Metadata = {
-  title: "Tin Tức & Sự Kiện Xe Điện | Xe Điện Minh Anh Long Biên",
-  description: "Cập nhật tin tức mới nhất về thị trường xe điện, các mẹo sử dụng xe bền bỉ và chương trình khuyến mãi hấp dẫn từ Hệ thống Xe điện Long Biên - Minh Anh.",
+  title: LIST_TITLE,
+  description: LIST_DESCRIPTION,
   alternates: {
-    canonical: "https://xedienminhanh.vn/tin-tuc",
+    canonical: "/tin-tuc",
   },
   openGraph: {
-    title: "Tin Tức & Sự Kiện Xe Điện | Xe Điện Minh Anh Long Biên",
-    description: "Cập nhật tin tức mới nhất, mẹo hay và khuyến mãi xe điện.",
-    url: "https://xedienminhanh.vn/tin-tuc",
-  }
+    type: "website",
+    locale: "vi_VN",
+    siteName: SITE.name,
+    title: LIST_TITLE,
+    description: LIST_DESCRIPTION,
+    url: "/tin-tuc",
+    images: [{ url: "/images/banner/banner-seo(3).png", width: 1200, height: 630 }],
+  },
 };
 
 const elegantFont = Plus_Jakarta_Sans({ 
@@ -27,52 +34,49 @@ const elegantFont = Plus_Jakarta_Sans({
   display: "swap"
 });
 
-// Hàm đọc và chuẩn hóa dữ liệu tinh vi
-async function getNewsData() {
-  try {
-    let filePath = path.join(process.cwd(), 'public', 'newsData.json');
-    if (!fs.existsSync(filePath)) {
-      filePath = '/var/www/shop-xe-dien/public/newsData.json';
-    }
-    
-    if (!fs.existsSync(filePath)) return [];
-    
-    const fileContents = fs.readFileSync(filePath, 'utf8');
-    const data = JSON.parse(fileContents);
-    
-    const rawItems = Array.isArray(data) ? data : [data];
-    
-    return rawItems.map((item: any, index: number) => {
-      let finalImage = item.imageUrl || item.image || "/images/default-news.jpg";
-      if (finalImage && !finalImage.startsWith('http') && !finalImage.startsWith('/')) {
-        finalImage = '/' + finalImage;
-      }
-
-      return {
-        id: item.id || `bai-viet-${index + 1}`,
-        category: item.category || "Hot Trend",
-        image: finalImage,
-        date: item.createdAt ? new Date(item.createdAt).toLocaleDateString('vi-VN') : (item.date || "Vừa cập nhật"),
-        title: item.title || "Tin tức xe điện mới nhất",
-        excerpt: item.excerpt || ""
-      };
-    });
-  } catch (error) {
-    console.error("Lỗi đồng bộ dữ liệu JSON:", error);
-    return [];
-  }
+function getNewsData() {
+  return getPublishedNews().map((item) => ({
+    id: item.id,
+    category: item.category,
+    image: item.image,
+    date: formatDateVN(item.publishedAt),
+    publishedAt: item.publishedAt,
+    title: item.title,
+    excerpt: item.excerpt,
+  }));
 }
 
 export default async function NewsPage() {
-  const newsList = await getNewsData();
+  const newsList = getNewsData();
 
   // SCHEMA CHUẨN GOOGLE CHO TRANG DANH SÁCH BÀI VIẾT
   const jsonLd = {
     "@context": "https://schema.org",
-    "@type": "Blog",
-    "name": "Tin Tức Xe Điện Minh Anh",
-    "url": "https://xedienminhanh.vn/tin-tuc",
-    "description": "Cập nhật tin tức mới nhất về thị trường xe điện, các mẹo sử dụng xe bền bỉ."
+    "@graph": [
+      {
+        "@type": "Blog",
+        "@id": `${SITE.url}/tin-tuc#blog`,
+        "name": "Tin Tức Xe Điện Minh Anh",
+        "url": `${SITE.url}/tin-tuc`,
+        "description": LIST_DESCRIPTION,
+        "inLanguage": "vi-VN",
+        "publisher": { "@id": STORE_ID },
+        "blogPost": newsList.slice(0, 20).map((n) => ({
+          "@type": "BlogPosting",
+          "headline": n.title,
+          "url": `${SITE.url}/tin-tuc/${n.id}`,
+          "datePublished": n.publishedAt,
+          "image": absoluteUrl(n.image),
+        })),
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "Trang chủ", "item": `${SITE.url}/` },
+          { "@type": "ListItem", "position": 2, "name": "Tin tức", "item": `${SITE.url}/tin-tuc` },
+        ],
+      },
+    ],
   };
 
   return (
@@ -84,7 +88,7 @@ export default async function NewsPage() {
       <header className="fixed w-full top-0 bg-white/80 backdrop-blur-2xl z-50 border-b border-white shadow-sm">
         <div className="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
           <Link href="/" className="flex flex-col cursor-pointer hover:opacity-80 transition-opacity">
-            <h1 className="text-2xl font-semibold tracking-widest uppercase text-black leading-none">Minh Anh</h1>
+            <span className="text-2xl font-semibold tracking-widest uppercase text-black leading-none">Minh Anh</span>
             <span className="text-[10px] font-medium tracking-widest text-neutral-500 uppercase mt-1">E-Scooter</span>
           </Link>
           
@@ -108,11 +112,11 @@ export default async function NewsPage() {
           <Link href="/" className="inline-flex items-center gap-2 text-xs font-semibold tracking-[0.2em] uppercase text-neutral-400 hover:text-black transition-colors mb-6">
             <ArrowLeft size={14} /> Trở về trang chủ
           </Link>
-          <h2 className="text-5xl md:text-6xl font-semibold uppercase tracking-widest text-black mb-4">
-            Tin tức <span className="text-transparent bg-clip-text bg-gradient-to-r from-red-600 to-orange-500 font-light italic">Minh Anh</span>
-          </h2>
+          <h1 className="text-5xl md:text-6xl font-semibold uppercase tracking-widest text-black mb-4">
+            Tin tức <span className="text-transparent bg-clip-text bg-gradient-to-r from-red-600 to-orange-500 font-light italic">Xe Điện Long Biên</span>
+          </h1>
           <p className="text-neutral-500 max-w-2xl mx-auto leading-relaxed">
-            Cập nhật những xu hướng công nghệ mới nhất, sự kiện ra mắt xe và tin tức nóng hổi từ hệ thống Minh Anh E-Scooter.
+            Kinh nghiệm chọn mua, sử dụng, bảo dưỡng xe máy điện và tin tức thị trường mới nhất từ Xe Điện Minh Anh – cửa hàng xe điện chính hãng tại Long Biên, Hà Nội.
           </p>
         </div>
       </section>
@@ -135,16 +139,16 @@ export default async function NewsPage() {
                   <div className="absolute top-4 left-4 z-20 bg-white/90 backdrop-blur-md text-black px-3 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-widest shadow-sm">
                     {news.category}
                   </div>
-                  <img src={news.image} alt={news.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
+                  <img src={news.image} alt={news.title} loading="lazy" decoding="async" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
                 </div>
 
                 <div className="flex flex-col flex-1 px-2 pb-2">
                   <span className="text-neutral-400 text-[11px] font-medium tracking-widest mb-3 flex items-center gap-2 uppercase">
-                    <Clock size={12} /> {news.date}
+                    <Clock size={12} /> <time dateTime={news.publishedAt}>{news.date}</time>
                   </span>
-                  <h4 className="text-xl font-semibold mb-3 leading-snug group-hover:text-red-600 transition-colors">
+                  <h2 className="text-xl font-semibold mb-3 leading-snug group-hover:text-red-600 transition-colors">
                     {news.title}
-                  </h4>
+                  </h2>
                   <p className="text-neutral-500 text-sm font-light leading-relaxed mb-6 line-clamp-3">
                     {news.excerpt}
                   </p>
@@ -162,14 +166,14 @@ export default async function NewsPage() {
       <footer className="bg-black text-white pt-24 pb-10 px-6 border-t-8 border-neutral-900 mt-auto">
         <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-16 border-b border-neutral-800 pb-16 mb-8">
           <div className="lg:col-span-5">
-            <h2 className="text-4xl font-semibold mb-4 uppercase tracking-widest leading-none">Minh Anh</h2>
+            <p className="text-4xl font-semibold mb-4 uppercase tracking-widest leading-none">Minh Anh</p>
             <span className="text-sm text-neutral-500 tracking-[0.4em] uppercase block mb-6">E-Scooter</span>
-            <p className="text-neutral-400 text-sm leading-relaxed font-light max-w-sm mb-8">Nâng tầm phong cách di chuyển đô thị. Hệ thống phân phối các dòng xe điện Powelldd, TMT, Vinfast....chính hãng hàng đầu Việt Nam.</p>
+            <p className="text-neutral-400 text-sm leading-relaxed font-light max-w-sm mb-8">Nâng tầm phong cách di chuyển đô thị. Xe Điện Minh Anh – cửa hàng xe máy điện, xe đạp điện Powelldd chính hãng tại Long Biên, Hà Nội.</p>
           </div>
           <div className="lg:col-span-4">
-            <h3 className="text-sm font-semibold mb-8 uppercase tracking-[0.2em] text-neutral-200">Trải nghiệm thực tế</h3>
+            <p className="text-sm font-semibold mb-8 uppercase tracking-[0.2em] text-neutral-200">Trải nghiệm thực tế</p>
             <div className="space-y-6 text-neutral-400 font-light text-sm">
-              <a href="#" className="flex items-start gap-4 hover:text-white transition-colors"><MapPin className="shrink-0 text-white" size={18} /> Số 547 Nguyễn Văn Cừ, Bồ Đề, Hà Nội</a>
+              <a href={SITE.mapUrl} target="_blank" rel="noopener" className="flex items-start gap-4 hover:text-white transition-colors"><MapPin className="shrink-0 text-white" size={18} /> <address className="not-italic">{SITE.addressDisplay}</address></a>
               <p className="flex items-center gap-4 hover:text-white transition-colors"><Phone className="shrink-0 text-white" size={18} /> <a href="tel:0917747777" className="text-xl font-medium tracking-wider">091.774.7777</a></p>
             </div>
           </div>
