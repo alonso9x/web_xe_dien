@@ -82,18 +82,6 @@ export const metadata: Metadata = {
   },
 };
 
-const products = [
-  { slug: "wespan-pro", name: "Xe máy điện Powelldd Wespan Pro", price: 19990000 },
-  { slug: "dimoon", name: "Xe máy điện Powelldd Dimoon", price: 17990000 },
-  { slug: "fancy", name: "Xe máy điện Powelldd Fancy", price: 17990000 },
-  { slug: "shine", name: "Xe máy điện Powelldd Shine Pro", price: 14990000 },
-  { slug: "dina", name: "Xe máy điện Powelldd Dina", price: 14990000 },
-  { slug: "hazel", name: "Xe máy điện Powelldd Hazel", price: 14490000 },
-  { slug: "walkmen", name: "Xe máy điện Powelldd Walkmen", price: 13800000 },
-  { slug: "sweetea", name: "Xe máy điện Powelldd Sweetea", price: 13800000 },
-  { slug: "eiko", name: "Xe máy điện Powelldd Eiko", price: 11990000 },
-];
-
 const jsonLd = {
   "@context": "https://schema.org",
   "@graph": [
@@ -152,17 +140,6 @@ const jsonLd = {
         dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
         opens: "08:00",
         closes: "21:00",
-      },
-      hasOfferCatalog: {
-        "@type": "OfferCatalog",
-        name: "Xe máy điện Powelldd chính hãng",
-        itemListElement: products.map((p) => ({
-          "@type": "Offer",
-          url: `${SITE.url}/${p.slug}`,
-          price: String(p.price),
-          priceCurrency: "VND",
-          itemOffered: { "@id": `${SITE.url}/${p.slug}#product`, "@type": "Product", name: p.name },
-        })),
       },
       sameAs: SITE.sameAs,
     },
